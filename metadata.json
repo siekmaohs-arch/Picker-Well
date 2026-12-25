@@ -1,0 +1,6 @@
+{
+  "name": "Picker Wheel",
+  "description": "Interactive spinning wheel picker for names, teams, numbers, classroom rosters, and random decisions with Khmer and English support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

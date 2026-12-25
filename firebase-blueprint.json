@@ -1,0 +1,95 @@
+{
+  "entities": {
+    "Poll": {
+      "title": "Poll",
+      "description": "A classroom live polling session created by a teacher with a shareable room code.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Display title of the poll session."
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "The prompt or question displayed to participants."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["mcq", "wordcloud", "scale", "open"],
+          "description": "Question format: multiple choice, word cloud, 1-5 rating scale, or open-ended text."
+        },
+        "options": {
+          "type": "array",
+          "description": "Bounded list of up to 10 choice labels (used in mcq mode)."
+        },
+        "isOpen": {
+          "type": "boolean",
+          "description": "Controls whether participants can currently submit votes."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the teacher who owns this poll."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the poll was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the poll was last updated."
+        }
+      },
+      "required": ["title", "question", "type", "options", "isOpen", "ownerId", "createdAt", "updatedAt"]
+    },
+    "PollVote": {
+      "title": "PollVote",
+      "description": "An immutable anonymous or named response submitted by a participant for a live poll.",
+      "type": "object",
+      "properties": {
+        "choiceIndex": {
+          "type": "integer",
+          "description": "Selected option index (0-9) for mcq polls, or -1 otherwise."
+        },
+        "textResponse": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Word cloud phrase or open-ended response text."
+        },
+        "scaleValue": {
+          "type": "integer",
+          "description": "Rating value from 1 to 5 for scale polls, or 0 otherwise."
+        },
+        "voterName": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional non-PII display nickname for the voter."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the vote was submitted."
+        }
+      },
+      "required": ["choiceIndex", "textResponse", "scaleValue", "voterName", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/polls/{pollId}": {
+      "schema": { "$ref": "#/entities/Poll" },
+      "description": "Live polling room documents keyed by a 6-character alphanumeric room code."
+    },
+    "/polls/{pollId}/votes/{voteId}": {
+      "schema": { "$ref": "#/entities/PollVote" },
+      "description": "Immutable participant responses belonging to a parent poll room."
+    }
+  }
+}

@@ -1,0 +1,121 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 4 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidPoll(data) {
+      return data.keys().hasAll(['title', 'question', 'type', 'options', 'isOpen', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'question', 'type', 'options', 'isOpen', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.question is string && data.question.size() >= 1 && data.question.size() <= 240
+        && data.type in ['mcq', 'wordcloud', 'scale', 'open']
+        && data.options is list && data.options.size() <= 10
+        && (data.options.size() == 0 || (data.options[0] is string && data.options[0].size() >= 1 && data.options[0].size() <= 100))
+        && (data.type != 'mcq' || data.options.size() >= 2)
+        && data.isOpen is bool
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVote(data) {
+      return data.keys().hasAll(['choiceIndex', 'textResponse', 'scaleValue', 'voterName', 'createdAt'])
+        && data.keys().hasOnly(['choiceIndex', 'textResponse', 'scaleValue', 'voterName', 'createdAt'])
+        && data.choiceIndex is int && data.choiceIndex >= -1 && data.choiceIndex <= 9
+        && data.textResponse is string && data.textResponse.size() <= 140
+        && data.scaleValue is int && data.scaleValue >= 0 && data.scaleValue <= 5
+        && data.voterName is string && data.voterName.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    function isPollOpen(pollId) {
+      return exists(/databases/$(database)/documents/polls/$(pollId))
+        && get(/databases/$(database)/documents/polls/$(pollId)).data.isOpen == true;
+    }
+
+    function isPollOwner(pollId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/polls/$(pollId))
+        && get(/databases/$(database)/documents/polls/$(pollId)).data.ownerId == request.auth.uid;
+    }
+
+    match /polls/{pollId} {
+      // Anyone with the exact room code can fetch a single poll to vote (no PII stored on poll doc)
+      allow get: if isValidId(pollId);
+
+      // Listing polls is strictly restricted to the signed-in poll owner
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      // Only verified signed-in owners can create polls with server timestamps
+      allow create: if isVerifiedUser()
+        && isValidId(pollId)
+        && isValidPoll(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Owner can update question, options, title, type, or open/closed state
+      allow update: if isVerifiedUser()
+        && isValidId(pollId)
+        && isValidPoll(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'question', 'type', 'options', 'isOpen', 'updatedAt']);
+
+      // Only verified poll owner can delete their poll
+      allow delete: if isVerifiedUser()
+        && isValidId(pollId)
+        && existing().ownerId == request.auth.uid;
+
+      match /votes/{voteId} {
+        // Check a single vote by ID (used by participant device to confirm if already voted)
+        allow get: if isValidId(pollId) && isValidId(voteId)
+          && exists(/databases/$(database)/documents/polls/$(pollId));
+
+        // Only the poll owner can list all submitted responses for live projection
+        allow list: if isPollOwner(pollId);
+
+        // Anyone with the room code can submit one immutable vote while the poll is open
+        allow create: if isValidId(pollId)
+          && isValidId(voteId)
+          && isValidVote(incoming())
+          && incoming().createdAt == request.time
+          && isPollOpen(pollId);
+
+        // Votes are strictly immutable
+        allow update: if false;
+
+        // Only the verified poll owner can clear/reset votes
+        allow delete: if isVerifiedUser()
+          && isValidId(pollId)
+          && isValidId(voteId)
+          && isPollOwner(pollId);
+      }
+    }
+  }
+}
