@@ -80,6 +80,275 @@
         }
       },
       "required": ["choiceIndex", "textResponse", "scaleValue", "voterName", "createdAt"]
+    },
+    "KahootRoom": {
+      "title": "KahootRoom",
+      "description": "A live classroom quiz room controlled by a teacher host, keyed by a 6-digit numeric PIN.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Display title of the quiz game."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the teacher hosting the room."
+        },
+        "phase": {
+          "type": "string",
+          "enum": ["lobby", "question", "reveal", "leaderboard", "ended"],
+          "description": "Host-authoritative live game phase."
+        },
+        "currentIndex": {
+          "type": "integer",
+          "description": "Zero-based index of the current question (-1 in lobby)."
+        },
+        "totalQuestions": {
+          "type": "integer",
+          "description": "Total number of questions in the quiz session (1-100)."
+        },
+        "currentPrompt": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Active question prompt displayed to players."
+        },
+        "currentChoices": {
+          "type": "array",
+          "description": "Bounded array of exactly 4 choice labels for the active question."
+        },
+        "currentTimeLimit": {
+          "type": "integer",
+          "description": "Time limit in seconds for the active question (5-120)."
+        },
+        "currentPoints": {
+          "type": "integer",
+          "description": "Base points awarded for the active question (100-5000)."
+        },
+        "revealedCorrectIndex": {
+          "type": "integer",
+          "description": "Correct answer index (-1 while question is active so players cannot peek)."
+        },
+        "questionStartedAtMs": {
+          "type": "integer",
+          "description": "Epoch milliseconds when the current question started."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the room was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the room was last updated."
+        }
+      },
+      "required": [
+        "title",
+        "ownerId",
+        "phase",
+        "currentIndex",
+        "totalQuestions",
+        "currentPrompt",
+        "currentChoices",
+        "currentTimeLimit",
+        "currentPoints",
+        "revealedCorrectIndex",
+        "questionStartedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "KahootPlayer": {
+      "title": "KahootPlayer",
+      "description": "A non-PII student player participating in a live quiz room.",
+      "type": "object",
+      "properties": {
+        "nickname": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Player display nickname."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Cumulative score calculated by the host."
+        },
+        "streak": {
+          "type": "integer",
+          "description": "Current consecutive correct answer streak."
+        },
+        "correctCount": {
+          "type": "integer",
+          "description": "Total correct answers in this room."
+        },
+        "lastDelta": {
+          "type": "integer",
+          "description": "Points earned on the most recent scored question."
+        },
+        "lastCorrect": {
+          "type": "boolean",
+          "description": "Whether the most recent scored answer was correct."
+        },
+        "lastAnsweredIndex": {
+          "type": "integer",
+          "description": "Index of the most recently scored question (-1 initially)."
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the player joined."
+        }
+      },
+      "required": [
+        "nickname",
+        "score",
+        "streak",
+        "correctCount",
+        "lastDelta",
+        "lastCorrect",
+        "lastAnsweredIndex",
+        "joinedAt"
+      ]
+    },
+    "KahootAnswer": {
+      "title": "KahootAnswer",
+      "description": "An immutable answer submitted by a player for a specific question index.",
+      "type": "object",
+      "properties": {
+        "questionIndex": {
+          "type": "integer",
+          "description": "Zero-based index of the question being answered."
+        },
+        "playerId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Player document ID."
+        },
+        "choiceIndex": {
+          "type": "integer",
+          "description": "Selected answer index (0-3)."
+        },
+        "elapsedMs": {
+          "type": "integer",
+          "description": "Milliseconds elapsed before submitting."
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when submitted."
+        }
+      },
+      "required": ["questionIndex", "playerId", "choiceIndex", "elapsedMs", "submittedAt"]
+    },
+    "FormDoc": {
+      "title": "FormDoc",
+      "description": "A Google Form–style Exit Ticket or survey published by a teacher with a shareable code and QR link.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Display title of the form (e.g., Exit Ticket)."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Instructions shown below the form title."
+        },
+        "themeId": {
+          "type": "string",
+          "enum": ["forest", "purple", "blue", "teal", "amber"],
+          "description": "Visual accent color theme for the form."
+        },
+        "bannerId": {
+          "type": "string",
+          "enum": ["mountain", "classroom", "ocean", "minimal"],
+          "description": "Header illustration banner style."
+        },
+        "confirmationMessage": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Thank-you message displayed after a respondent submits the form."
+        },
+        "isOpen": {
+          "type": "boolean",
+          "description": "Controls whether respondents can submit new answers."
+        },
+        "emailMode": {
+          "type": "string",
+          "enum": ["none", "optional", "required"],
+          "description": "Controls whether respondent email is omitted, optional, or required."
+        },
+        "questions": {
+          "type": "array",
+          "description": "Bounded native list of up to 30 question objects ({ id, prompt, type, required, options })."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the teacher who owns this form."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the form was published."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the form was last updated."
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "themeId",
+        "bannerId",
+        "confirmationMessage",
+        "isOpen",
+        "questions",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FormResponse": {
+      "title": "FormResponse",
+      "description": "An immutable student or trainee submission for a published form.",
+      "type": "object",
+      "properties": {
+        "respondentName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional respondent display name captured from the Name question or field."
+        },
+        "respondentEmail": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional respondent email address when email collection is enabled."
+        },
+        "answers": {
+          "type": "object",
+          "description": "Native map of questionId to formatted string answer (up to 30 entries)."
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the response was submitted."
+        }
+      },
+      "required": ["respondentName", "answers", "submittedAt"]
     }
   },
   "firestore": {
@@ -90,6 +359,26 @@
     "/polls/{pollId}/votes/{voteId}": {
       "schema": { "$ref": "#/entities/PollVote" },
       "description": "Immutable participant responses belonging to a parent poll room."
+    },
+    "/kahootRooms/{roomId}": {
+      "schema": { "$ref": "#/entities/KahootRoom" },
+      "description": "Host-authoritative live quiz rooms keyed by a 6-digit numeric PIN."
+    },
+    "/kahootRooms/{roomId}/players/{playerId}": {
+      "schema": { "$ref": "#/entities/KahootPlayer" },
+      "description": "Players joined to a live quiz room (scores updated strictly by host)."
+    },
+    "/kahootRooms/{roomId}/answers/{answerId}": {
+      "schema": { "$ref": "#/entities/KahootAnswer" },
+      "description": "Immutable per-question answers keyed by q{index}_{playerId}."
+    },
+    "/forms/{formId}": {
+      "schema": { "$ref": "#/entities/FormDoc" },
+      "description": "Published Exit Ticket and survey forms keyed by a shareable code."
+    },
+    "/forms/{formId}/responses/{responseId}": {
+      "schema": { "$ref": "#/entities/FormResponse" },
+      "description": "Immutable student responses belonging to a parent form; readable strictly by the owner."
     }
   }
 }

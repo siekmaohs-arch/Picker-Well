@@ -26,6 +26,7 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    // ─── Menti Live Polls ────────────────────────────────────────────────
     function isValidPoll(data) {
       return data.keys().hasAll(['title', 'question', 'type', 'options', 'isOpen', 'ownerId', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['title', 'question', 'type', 'options', 'isOpen', 'ownerId', 'createdAt', 'updatedAt'])
@@ -63,13 +64,9 @@ service cloud.firestore {
     }
 
     match /polls/{pollId} {
-      // Anyone with the exact room code can fetch a single poll to vote (no PII stored on poll doc)
       allow get: if isValidId(pollId);
-
-      // Listing polls is strictly restricted to the signed-in poll owner
       allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
 
-      // Only verified signed-in owners can create polls with server timestamps
       allow create: if isVerifiedUser()
         && isValidId(pollId)
         && isValidPoll(incoming())
@@ -77,7 +74,6 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
-      // Owner can update question, options, title, type, or open/closed state
       allow update: if isVerifiedUser()
         && isValidId(pollId)
         && isValidPoll(incoming())
@@ -87,34 +83,298 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'question', 'type', 'options', 'isOpen', 'updatedAt']);
 
-      // Only verified poll owner can delete their poll
       allow delete: if isVerifiedUser()
         && isValidId(pollId)
         && existing().ownerId == request.auth.uid;
 
       match /votes/{voteId} {
-        // Check a single vote by ID (used by participant device to confirm if already voted)
         allow get: if isValidId(pollId) && isValidId(voteId)
           && exists(/databases/$(database)/documents/polls/$(pollId));
-
-        // Only the poll owner can list all submitted responses for live projection
         allow list: if isPollOwner(pollId);
 
-        // Anyone with the room code can submit one immutable vote while the poll is open
         allow create: if isValidId(pollId)
           && isValidId(voteId)
           && isValidVote(incoming())
           && incoming().createdAt == request.time
           && isPollOpen(pollId);
 
-        // Votes are strictly immutable
         allow update: if false;
 
-        // Only the verified poll owner can clear/reset votes
         allow delete: if isVerifiedUser()
           && isValidId(pollId)
           && isValidId(voteId)
           && isPollOwner(pollId);
+      }
+    }
+
+    // ─── Kahoot Live Quiz Rooms ──────────────────────────────────────────
+    function isValidKahootRoom(data) {
+      return data.keys().hasAll([
+          'title', 'ownerId', 'phase', 'currentIndex', 'totalQuestions',
+          'currentPrompt', 'currentChoices', 'currentTimeLimit', 'currentPoints',
+          'revealedCorrectIndex', 'questionStartedAtMs', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'ownerId', 'phase', 'currentIndex', 'totalQuestions',
+          'currentPrompt', 'currentChoices', 'currentTimeLimit', 'currentPoints',
+          'revealedCorrectIndex', 'questionStartedAtMs', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.phase in ['lobby', 'question', 'reveal', 'leaderboard', 'ended']
+        && data.currentIndex is int && data.currentIndex >= -1 && data.currentIndex <= 100
+        && data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 100
+        && data.currentPrompt is string && data.currentPrompt.size() <= 300
+        && data.currentChoices is list && data.currentChoices.size() <= 4
+        && (data.currentChoices.size() == 0 || (data.currentChoices[0] is string && data.currentChoices[0].size() <= 120))
+        && data.currentTimeLimit is int && data.currentTimeLimit >= 5 && data.currentTimeLimit <= 120
+        && data.currentPoints is int && data.currentPoints >= 100 && data.currentPoints <= 5000
+        && data.revealedCorrectIndex is int && data.revealedCorrectIndex >= -1 && data.revealedCorrectIndex <= 3
+        && (data.phase != 'question' || data.revealedCorrectIndex == -1)
+        && data.questionStartedAtMs is int && data.questionStartedAtMs >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidKahootPlayer(data) {
+      return data.keys().hasAll([
+          'nickname', 'score', 'streak', 'correctCount',
+          'lastDelta', 'lastCorrect', 'lastAnsweredIndex', 'joinedAt'
+        ])
+        && data.keys().hasOnly([
+          'nickname', 'score', 'streak', 'correctCount',
+          'lastDelta', 'lastCorrect', 'lastAnsweredIndex', 'joinedAt'
+        ])
+        && data.nickname is string && data.nickname.size() >= 1 && data.nickname.size() <= 32
+        && data.score is int && data.score >= 0 && data.score <= 500000
+        && data.streak is int && data.streak >= 0 && data.streak <= 100
+        && data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 100
+        && data.lastDelta is int && data.lastDelta >= 0 && data.lastDelta <= 5000
+        && data.lastCorrect is bool
+        && data.lastAnsweredIndex is int && data.lastAnsweredIndex >= -1 && data.lastAnsweredIndex <= 100
+        && data.joinedAt is timestamp;
+    }
+
+    function isValidKahootAnswer(data) {
+      return data.keys().hasAll(['questionIndex', 'playerId', 'choiceIndex', 'elapsedMs', 'submittedAt'])
+        && data.keys().hasOnly(['questionIndex', 'playerId', 'choiceIndex', 'elapsedMs', 'submittedAt'])
+        && data.questionIndex is int && data.questionIndex >= 0 && data.questionIndex <= 100
+        && data.playerId is string && isValidId(data.playerId)
+        && data.choiceIndex is int && data.choiceIndex >= 0 && data.choiceIndex <= 3
+        && data.elapsedMs is int && data.elapsedMs >= 0 && data.elapsedMs <= 180000
+        && data.submittedAt is timestamp;
+    }
+
+    function isKahootOwner(roomId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/kahootRooms/$(roomId))
+        && get(/databases/$(database)/documents/kahootRooms/$(roomId)).data.ownerId == request.auth.uid;
+    }
+
+    function isKahootJoinable(roomId) {
+      return exists(/databases/$(database)/documents/kahootRooms/$(roomId))
+        && get(/databases/$(database)/documents/kahootRooms/$(roomId)).data.phase != 'ended';
+    }
+
+    function isKahootQuestionOpen(roomId, qIndex) {
+      return exists(/databases/$(database)/documents/kahootRooms/$(roomId))
+        && get(/databases/$(database)/documents/kahootRooms/$(roomId)).data.phase == 'question'
+        && get(/databases/$(database)/documents/kahootRooms/$(roomId)).data.currentIndex == qIndex;
+    }
+
+    match /kahootRooms/{roomId} {
+      // Anyone with exact PIN can read the live room state (no PII or unrevealed answer stored here)
+      allow get: if isValidId(roomId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(roomId)
+        && isValidKahootRoom(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().phase == 'lobby'
+        && incoming().revealedCorrectIndex == -1
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Host-authoritative action-based updates; terminal 'ended' state is locked
+      allow update: if isVerifiedUser()
+        && isValidId(roomId)
+        && isValidKahootRoom(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().phase != 'ended'
+        && (
+          // Action: Advance question / start question
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'phase', 'currentIndex', 'currentPrompt', 'currentChoices',
+            'currentTimeLimit', 'currentPoints', 'revealedCorrectIndex',
+            'questionStartedAtMs', 'updatedAt'
+          ]) ||
+          // Action: Reveal answer, show leaderboard, or end game
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'phase', 'revealedCorrectIndex', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(roomId)
+        && existing().ownerId == request.auth.uid;
+
+      match /players/{playerId} {
+        allow get: if isValidId(roomId) && isValidId(playerId)
+          && exists(/databases/$(database)/documents/kahootRooms/$(roomId));
+        allow list: if isKahootOwner(roomId);
+
+        // Anyone with the active PIN can join with zeroed initial score
+        allow create: if isValidId(roomId)
+          && isValidId(playerId)
+          && isValidKahootPlayer(incoming())
+          && incoming().score == 0
+          && incoming().streak == 0
+          && incoming().correctCount == 0
+          && incoming().lastDelta == 0
+          && incoming().lastCorrect == false
+          && incoming().lastAnsweredIndex == -1
+          && incoming().joinedAt == request.time
+          && isKahootJoinable(roomId);
+
+        // Only the verified room owner (host) can update player scores and streaks
+        allow update: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(playerId)
+          && isValidKahootPlayer(incoming())
+          && isKahootOwner(roomId)
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'score', 'streak', 'correctCount', 'lastDelta', 'lastCorrect', 'lastAnsweredIndex'
+          ]);
+
+        allow delete: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(playerId)
+          && isKahootOwner(roomId);
+      }
+
+      match /answers/{answerId} {
+        allow get: if isValidId(roomId) && isValidId(answerId)
+          && exists(/databases/$(database)/documents/kahootRooms/$(roomId));
+        allow list: if isKahootOwner(roomId);
+
+        // One immutable answer per question per joined player while question is open
+        allow create: if isValidId(roomId)
+          && isValidId(answerId)
+          && isValidKahootAnswer(incoming())
+          && incoming().submittedAt == request.time
+          && isKahootQuestionOpen(roomId, incoming().questionIndex)
+          && exists(/databases/$(database)/documents/kahootRooms/$(roomId)/players/$(incoming().playerId));
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(answerId)
+          && isKahootOwner(roomId);
+      }
+    }
+
+    // ─── Google Form / Exit Ticket Builder ───────────────────────────────
+    function isValidForm(data) {
+      return data.keys().hasAll([
+          'title', 'description', 'themeId', 'bannerId',
+          'confirmationMessage', 'isOpen', 'questions',
+          'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'description', 'themeId', 'bannerId',
+          'confirmationMessage', 'isOpen', 'emailMode', 'settings', 'questions',
+          'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.description is string && data.description.size() <= 500
+        && data.themeId in ['forest', 'purple', 'blue', 'teal', 'amber']
+        && data.bannerId in ['mountain', 'classroom', 'ocean', 'minimal']
+        && data.confirmationMessage is string && data.confirmationMessage.size() <= 300
+        && data.isOpen is bool
+        && (!('emailMode' in data) || data.emailMode in ['none', 'optional', 'required'])
+        && (!('settings' in data) || (data.settings is map && data.settings.size() <= 16))
+        && data.questions is list && data.questions.size() >= 1 && data.questions.size() <= 30
+        && data.questions[0] is map
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFormResponse(data) {
+      return data.keys().hasAll(['respondentName', 'answers', 'submittedAt'])
+        && data.keys().hasOnly(['respondentName', 'respondentEmail', 'answers', 'submittedAt'])
+        && data.respondentName is string && data.respondentName.size() <= 80
+        && (!('respondentEmail' in data) || (data.respondentEmail is string && data.respondentEmail.size() <= 120))
+        && data.answers is map && data.answers.size() <= 30
+        && data.submittedAt is timestamp;
+    }
+
+    function isFormOwner(formId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/forms/$(formId))
+        && get(/databases/$(database)/documents/forms/$(formId)).data.ownerId == request.auth.uid;
+    }
+
+    function isFormOpen(formId) {
+      return exists(/databases/$(database)/documents/forms/$(formId))
+        && get(/databases/$(database)/documents/forms/$(formId)).data.isOpen == true;
+    }
+
+    match /forms/{formId} {
+      // Anyone with the exact form code can load the form questions to fill it out
+      allow get: if isValidId(formId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(formId)
+        && isValidForm(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(formId)
+        && isValidForm(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'themeId', 'bannerId',
+          'confirmationMessage', 'isOpen', 'emailMode', 'settings', 'questions', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(formId)
+        && existing().ownerId == request.auth.uid;
+
+      match /responses/{responseId} {
+        // Submitted responses may contain student names/answers, so only the verified form owner can read them
+        allow get: if isVerifiedUser()
+          && isValidId(formId)
+          && isValidId(responseId)
+          && isFormOwner(formId);
+        allow list: if isFormOwner(formId);
+
+        // Anyone with the open form link can submit an immutable response without logging in
+        allow create: if isValidId(formId)
+          && isValidId(responseId)
+          && isValidFormResponse(incoming())
+          && incoming().submittedAt == request.time
+          && isFormOpen(formId);
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(formId)
+          && isValidId(responseId)
+          && isFormOwner(formId);
       }
     }
   }

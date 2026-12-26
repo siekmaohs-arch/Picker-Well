@@ -19,6 +19,32 @@ export const POLL_CONSTRAINTS = {
   CODE_REGEX: /^[a-zA-Z0-9_-]{4,128}$/,
 } as const;
 
+export const KAHOOT_CONSTRAINTS = {
+  TITLE_MAX: 160,
+  PROMPT_MAX: 300,
+  CHOICE_MAX: 120,
+  NICKNAME_MAX: 32,
+  MAX_QUESTIONS: 100,
+  MIN_TIME_LIMIT: 5,
+  MAX_TIME_LIMIT: 120,
+  MIN_POINTS: 100,
+  MAX_POINTS: 5000,
+  ID_REGEX: /^[a-zA-Z0-9_-]{4,128}$/,
+} as const;
+
+export const FORM_CONSTRAINTS = {
+  TITLE_MAX: 160,
+  DESCRIPTION_MAX: 500,
+  CONFIRMATION_MAX: 300,
+  QUESTION_PROMPT_MAX: 260,
+  OPTION_MAX: 120,
+  MAX_QUESTIONS: 30,
+  MAX_OPTIONS: 12,
+  RESPONDENT_NAME_MAX: 80,
+  ANSWER_MAX: 1000,
+  ID_REGEX: /^[a-zA-Z0-9_-]{4,128}$/,
+} as const;
+
 export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',

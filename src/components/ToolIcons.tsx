@@ -289,5 +289,34 @@ export const ToolIcon: React.FC<ToolIconProps> = ({ toolId, size = 28 }) => {
           <rect x="20" y="12.5" width="4.5" height="11" rx="1" fill="#F7B917" />
         </svg>
       );
+
+    case 'kahoot':
+      return (
+        <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <circle cx="16" cy="16" r="13.5" fill="#46178F" />
+          <rect x="6.5" y="6.5" width="8.5" height="8.5" rx="1.6" fill="#E21B3C" />
+          <polygon points="10.75,8.6 13.1,12.8 8.4,12.8" fill="#FFFFFF" />
+          <rect x="17" y="6.5" width="8.5" height="8.5" rx="1.6" fill="#1368CE" />
+          <polygon points="21.25,8.4 23.4,10.75 21.25,13.1 19.1,10.75" fill="#FFFFFF" />
+          <rect x="6.5" y="17" width="8.5" height="8.5" rx="1.6" fill="#D89E00" />
+          <circle cx="10.75" cy="21.25" r="2.2" fill="#FFFFFF" />
+          <rect x="17" y="17" width="8.5" height="8.5" rx="1.6" fill="#26890C" />
+          <rect x="19.1" y="19.1" width="4.3" height="4.3" rx="0.5" fill="#FFFFFF" />
+        </svg>
+      );
+
+    case 'forms':
+      return (
+        <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect x="5" y="3" width="22" height="26" rx="4" fill="#673AB7" />
+          <rect x="5" y="3" width="22" height="5.5" rx="2" fill="#1F6E0A" />
+          <circle cx="10.5" cy="14" r="1.6" fill="#FFFFFF" />
+          <rect x="14" y="12.8" width="8.5" height="2.4" rx="1.2" fill="#FFFFFF" />
+          <circle cx="10.5" cy="19" r="1.6" fill="#FFFFFF" />
+          <rect x="14" y="17.8" width="8.5" height="2.4" rx="1.2" fill="#FFFFFF" />
+          <circle cx="10.5" cy="24" r="1.6" fill="#FFFFFF" />
+          <rect x="14" y="22.8" width="6.5" height="2.4" rx="1.2" fill="#FFFFFF" />
+        </svg>
+      );
   }
 };

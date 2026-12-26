@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BarChart3, BookOpen, Check, Eye, EyeOff, Fish, Pencil, Timer, Users } from 'lucide-react';
+import { BarChart3, BookOpen, Check, ClipboardList, Eye, EyeOff, Fish, Gamepad2, Grid3x3, Layers, Pencil, Sparkles, Timer, Users } from 'lucide-react';
 import {
   CLASS_11D_NAMES,
   DEFAULT_SETTINGS,
@@ -24,6 +24,11 @@ import { FishingPond } from './components/FishingPond';
 import { ColorReader } from './components/ColorReader';
 import { StopwatchTimer } from './components/StopwatchTimer';
 import { MentiPoll } from './components/MentiPoll';
+import { KahootStudio } from './components/KahootStudio';
+import { GoogleFormBuilder } from './components/GoogleFormBuilder';
+import { CardFlipGame } from './components/CardFlipGame';
+import { WaygroundStudio } from './components/WaygroundStudio';
+import { BaamboozleStudio } from './components/BaamboozleStudio';
 import {
   AllToolsModal,
   FileModal,
@@ -93,11 +98,71 @@ export default function App() {
     }
   }, []);
 
+  const initialKahootPin = useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const pin = new URLSearchParams(window.location.search).get('kahoot');
+      return pin ? pin.trim() : null;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const initialFormCode = useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const code = new URLSearchParams(window.location.search).get('form');
+      return code ? code.trim() : null;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const initialWaygroundCode = useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const code = new URLSearchParams(window.location.search).get('wayground');
+      return code ? code.trim() : null;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const initialBaamboozleCode = useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const code = new URLSearchParams(window.location.search).get('baamboozle');
+      return code ? code.trim() : null;
+    } catch {
+      return null;
+    }
+  }, []);
+
   const [activeTool, setActiveTool] = useState<ToolId>(
-    initialPollCode ? 'menti' : initialData.toolId
+    initialBaamboozleCode
+      ? 'baamboozle'
+      : initialWaygroundCode
+        ? 'wayground'
+        : initialFormCode
+          ? 'forms'
+          : initialKahootPin
+            ? 'kahoot'
+            : initialPollCode
+              ? 'menti'
+              : initialData.toolId
   );
   const [title, setTitle] = useState<string>(
-    initialPollCode ? 'ស្ទង់មតិ Menti' : initialData.title
+    initialBaamboozleCode
+      ? 'Baamboozle'
+      : initialWaygroundCode
+        ? 'Wayground'
+        : initialFormCode
+          ? 'Exit Ticket'
+          : initialKahootPin
+            ? 'ហ្គេមសំណួរ Kahoot!'
+            : initialPollCode
+              ? 'ស្ទង់មតិ Menti'
+              : initialData.title
   );
   const [entries, setEntries] = useState<WheelEntry[]>(initialData.entries);
   const [editingTitle, setEditingTitle] = useState(false);
@@ -129,7 +194,7 @@ export default function App() {
   const [activeModal, setActiveModal] = useState<
     'none' | 'new' | 'file' | 'settings' | 'share' | 'allTools'
   >('none');
-  const [isPanelOpen, setIsPanelOpen] = useState(!initialPollCode);
+  const [isPanelOpen, setIsPanelOpen] = useState(!initialPollCode && !initialFormCode && !initialWaygroundCode && !initialBaamboozleCode);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [flagQuizScore, setFlagQuizScore] = useState({ correct: 0, total: 0 });
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -303,7 +368,7 @@ export default function App() {
       if (isInput || activeModal !== 'none' || winner !== null || editingTitle) return;
 
       if (e.code === 'Space') {
-        if (activeTool === 'reading' || activeTool === 'timer' || activeTool === 'menti') return;
+        if (activeTool === 'reading' || activeTool === 'timer' || activeTool === 'menti' || activeTool === 'kahoot' || activeTool === 'forms' || activeTool === 'cards' || activeTool === 'wayground' || activeTool === 'baamboozle') return;
         e.preventDefault();
         if (activeTool === 'fishing') {
           if (!isSpinning && !autoFishActive && entries.some((item) => !item.hidden)) {
@@ -423,7 +488,7 @@ export default function App() {
       if (toolId === 'menti') {
         setActiveTool('menti');
         const shouldPreserve =
-          (activeTool === 'picker' || activeTool === 'team' || activeTool === 'fishing' || activeTool === 'reading' || activeTool === 'timer') && entries.length > 0;
+          (activeTool === 'picker' || activeTool === 'team' || activeTool === 'fishing' || activeTool === 'reading' || activeTool === 'timer' || activeTool === 'kahoot' || activeTool === 'wayground') && entries.length > 0;
         if (!shouldPreserve) {
           const preset = getDefaultWheelForTool('menti');
           setTitle(preset.title);
@@ -431,7 +496,65 @@ export default function App() {
         }
         return;
       }
-      if (toolId === 'picker' && (activeTool === 'team' || activeTool === 'fishing' || activeTool === 'reading' || activeTool === 'timer' || activeTool === 'menti')) {
+      if (toolId === 'kahoot') {
+        setActiveTool('kahoot');
+        const shouldPreserve =
+          (activeTool === 'picker' || activeTool === 'team' || activeTool === 'fishing' || activeTool === 'reading' || activeTool === 'timer' || activeTool === 'menti' || activeTool === 'forms' || activeTool === 'wayground') && entries.length > 0;
+        if (!shouldPreserve) {
+          const preset = getDefaultWheelForTool('kahoot');
+          setTitle(preset.title);
+          setEntries(preset.entries);
+        }
+        return;
+      }
+      if (toolId === 'forms') {
+        setActiveTool('forms');
+        setIsPanelOpen(false);
+        const shouldPreserve =
+          (activeTool === 'picker' || activeTool === 'team' || activeTool === 'fishing' || activeTool === 'reading' || activeTool === 'timer' || activeTool === 'menti' || activeTool === 'kahoot' || activeTool === 'cards' || activeTool === 'wayground') && entries.length > 0;
+        if (!shouldPreserve) {
+          const preset = getDefaultWheelForTool('forms');
+          setTitle(preset.title);
+          setEntries(preset.entries);
+        }
+        return;
+      }
+      if (toolId === 'cards') {
+        setActiveTool('cards');
+        const shouldPreserve =
+          (activeTool === 'picker' || activeTool === 'team' || activeTool === 'fishing' || activeTool === 'reading' || activeTool === 'timer' || activeTool === 'menti' || activeTool === 'kahoot' || activeTool === 'forms' || activeTool === 'wayground') && entries.length > 0;
+        if (!shouldPreserve) {
+          const preset = getDefaultWheelForTool('cards');
+          setTitle(preset.title);
+          setEntries(preset.entries);
+        }
+        return;
+      }
+      if (toolId === 'wayground') {
+        setActiveTool('wayground');
+        setIsPanelOpen(false);
+        const shouldPreserve =
+          (activeTool === 'picker' || activeTool === 'team' || activeTool === 'fishing' || activeTool === 'reading' || activeTool === 'timer' || activeTool === 'menti' || activeTool === 'kahoot' || activeTool === 'forms' || activeTool === 'cards' || activeTool === 'baamboozle') && entries.length > 0;
+        if (!shouldPreserve) {
+          const preset = getDefaultWheelForTool('wayground');
+          setTitle(preset.title);
+          setEntries(preset.entries);
+        }
+        return;
+      }
+      if (toolId === 'baamboozle') {
+        setActiveTool('baamboozle');
+        setIsPanelOpen(false);
+        const shouldPreserve =
+          (activeTool === 'picker' || activeTool === 'team' || activeTool === 'fishing' || activeTool === 'reading' || activeTool === 'timer' || activeTool === 'menti' || activeTool === 'kahoot' || activeTool === 'forms' || activeTool === 'cards' || activeTool === 'wayground') && entries.length > 0;
+        if (!shouldPreserve) {
+          const preset = getDefaultWheelForTool('baamboozle');
+          setTitle(preset.title);
+          setEntries(preset.entries);
+        }
+        return;
+      }
+      if (toolId === 'picker' && (activeTool === 'team' || activeTool === 'fishing' || activeTool === 'reading' || activeTool === 'timer' || activeTool === 'menti' || activeTool === 'kahoot' || activeTool === 'forms' || activeTool === 'cards' || activeTool === 'wayground' || activeTool === 'baamboozle')) {
         setActiveTool('picker');
         setEntries((prev) => prev.map((e) => ({ ...e, hidden: false })));
         return;
@@ -841,6 +964,53 @@ export default function App() {
   const activeEntryCount = entries.filter((e) => !e.hidden).length;
   const hiddenEntryCount = entries.length - activeEntryCount;
 
+  // Standalone participant mode when opened via separate Wayground Link or QR (?wayground=join or ?wayground=CODE)
+  if (initialWaygroundCode) {
+    return (
+      <div className="min-h-screen w-full bg-[#2B0D20]">
+        <WaygroundStudio
+          settings={settings}
+          initialCode={initialWaygroundCode}
+          standalone
+          onNotify={showToast}
+        />
+        {toastMessage && (
+          <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-[#1E201D] text-white text-sm font-semibold px-4 py-2.5 rounded shadow-lg">
+            {toastMessage}
+          </div>
+        )}
+        <OfflineIndicator language={settings.language} />
+      </div>
+    );
+  }
+
+  // Standalone Baamboozle classroom game mode when opened via ?baamboozle=CODE
+  if (initialBaamboozleCode) {
+    return (
+      <div className="min-h-screen w-full bg-[#F3ECFF]">
+        <canvas
+          ref={confettiCanvasRef}
+          className="pointer-events-none fixed inset-0 w-full h-full z-40"
+        />
+        <BaamboozleStudio
+          settings={settings}
+          initialCode={initialBaamboozleCode}
+          standalone
+          onVictory={() => {
+            if (settings.confetti) launchConfetti(confettiCanvasRef.current);
+          }}
+          onNotify={showToast}
+        />
+        {toastMessage && (
+          <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-[#1E201D] text-white text-sm font-semibold px-4 py-2.5 rounded shadow-lg">
+            {toastMessage}
+          </div>
+        )}
+        <OfflineIndicator language={settings.language} />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-[#E2E6DE] text-[#181C16]">
       <TopBar
@@ -1046,6 +1216,115 @@ export default function App() {
 
             <button
               type="button"
+              onClick={() =>
+                handleSelectTool(activeTool === 'kahoot' ? 'picker' : 'kahoot')
+              }
+              className={`px-3 py-1.5 text-xs font-semibold rounded flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap border ${
+                activeTool === 'kahoot'
+                  ? 'bg-[#46178F] text-white border-[#46178F]'
+                  : 'bg-[#F5F0FF] hover:bg-[#EAE0FF] text-[#46178F] border-[#C9B3EC]'
+              }`}
+            >
+              <Gamepad2 className="w-3.5 h-3.5" />
+              <span>
+                {activeTool === 'kahoot'
+                  ? settings.language === 'km'
+                    ? 'ត្រឡប់ទៅកង់ធម្មតា'
+                    : 'Standard Wheel'
+                  : 'Kahoot!'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                handleSelectTool(activeTool === 'forms' ? 'picker' : 'forms')
+              }
+              className={`px-3 py-1.5 text-xs font-semibold rounded flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap border ${
+                activeTool === 'forms'
+                  ? 'bg-[#1F6E0A] text-white border-[#1F6E0A]'
+                  : 'bg-[#EBF2E8] hover:bg-[#DCE8D8] text-[#1F6E0A] border-[#A7C79E]'
+              }`}
+            >
+              <ClipboardList className="w-3.5 h-3.5" />
+              <span>
+                {activeTool === 'forms'
+                  ? settings.language === 'km'
+                    ? 'ត្រឡប់ទៅកង់ធម្មតា'
+                    : 'Standard Wheel'
+                  : settings.language === 'km'
+                    ? 'Google Form'
+                    : 'Google Form'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                handleSelectTool(activeTool === 'cards' ? 'picker' : 'cards')
+              }
+              className={`px-3 py-1.5 text-xs font-semibold rounded flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap border ${
+                activeTool === 'cards'
+                  ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                  : 'bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1D4ED8] border-[#93C5FD]'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>
+                {activeTool === 'cards'
+                  ? settings.language === 'km'
+                    ? 'ត្រឡប់ទៅកង់ធម្មតា'
+                    : 'Standard Wheel'
+                  : settings.language === 'km'
+                    ? 'បើកសន្លឹកបៀរ'
+                    : 'Card Flip'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                handleSelectTool(activeTool === 'wayground' ? 'picker' : 'wayground')
+              }
+              className={`px-3 py-1.5 text-xs font-semibold rounded flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap border ${
+                activeTool === 'wayground'
+                  ? 'bg-[#361329] text-[#F4F1DF] border-[#361329]'
+                  : 'bg-[#FFF0F8] hover:bg-[#FFE0F1] text-[#C80F78] border-[#F5C6E0]'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>
+                {activeTool === 'wayground'
+                  ? settings.language === 'km'
+                    ? 'ត្រឡប់ទៅកង់ធម្មតា'
+                    : 'Standard Wheel'
+                  : 'Wayground'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                handleSelectTool(activeTool === 'baamboozle' ? 'picker' : 'baamboozle')
+              }
+              className={`px-3 py-1.5 text-xs font-semibold rounded flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap border ${
+                activeTool === 'baamboozle'
+                  ? 'bg-[#7B4EFF] text-[#FFC800] border-[#7B4EFF]'
+                  : 'bg-[#FFF8D6] hover:bg-[#FFEEA8] text-[#5B21B6] border-[#F0C946]'
+              }`}
+            >
+              <Grid3x3 className="w-3.5 h-3.5" />
+              <span>
+                {activeTool === 'baamboozle'
+                  ? settings.language === 'km'
+                    ? 'ត្រឡប់ទៅកង់ធម្មតា'
+                    : 'Standard Wheel'
+                  : 'Baamboozle'}
+              </span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setIsPanelOpen((v) => !v)}
               className="px-3 py-1.5 text-xs font-semibold bg-white/85 hover:bg-white text-[#1E231B] border border-[#96A38C] rounded flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
             >
@@ -1078,9 +1357,11 @@ export default function App() {
           className={`flex-1 flex ${
             activeTool === 'team'
               ? 'flex-col xl:flex-row items-center xl:items-start justify-center gap-5 p-3 sm:p-5'
-              : activeTool === 'reading' || activeTool === 'timer' || activeTool === 'menti'
-                ? 'items-start justify-center p-3 sm:p-5 overflow-y-auto'
-                : 'items-center justify-center p-2 sm:p-4'
+              : activeTool === 'wayground' || activeTool === 'baamboozle'
+                ? 'items-stretch justify-start p-0 overflow-y-auto'
+                : activeTool === 'reading' || activeTool === 'timer' || activeTool === 'menti' || activeTool === 'kahoot' || activeTool === 'forms' || activeTool === 'cards'
+                  ? 'items-start justify-center p-3 sm:p-5 overflow-y-auto'
+                  : 'items-center justify-center p-2 sm:p-4'
           } min-h-[400px]`}
         >
           {activeTool === 'fishing' ? (
@@ -1118,6 +1399,51 @@ export default function App() {
             <MentiPoll
               settings={settings}
               initialJoinCode={initialPollCode}
+              onNotify={showToast}
+            />
+          ) : activeTool === 'kahoot' ? (
+            <KahootStudio
+              settings={settings}
+              initialPin={initialKahootPin}
+              onNotify={showToast}
+            />
+          ) : activeTool === 'forms' ? (
+            <GoogleFormBuilder
+              settings={settings}
+              initialFormCode={initialFormCode}
+              onNotify={showToast}
+            />
+          ) : activeTool === 'cards' ? (
+            <CardFlipGame
+              entries={entries}
+              settings={settings}
+              onHideEntry={(id) =>
+                setEntries((prev) =>
+                  prev.map((item) =>
+                    item.id === id ? { ...item, hidden: true } : item
+                  )
+                )
+              }
+              onAllMatched={() => {
+                if (settings.confetti) {
+                  launchConfetti(confettiCanvasRef.current);
+                }
+              }}
+              onNotify={showToast}
+            />
+          ) : activeTool === 'wayground' ? (
+            <WaygroundStudio
+              settings={settings}
+              initialCode={initialWaygroundCode}
+              onNotify={showToast}
+            />
+          ) : activeTool === 'baamboozle' ? (
+            <BaamboozleStudio
+              settings={settings}
+              initialCode={initialBaamboozleCode}
+              onVictory={() => {
+                if (settings.confetti) launchConfetti(confettiCanvasRef.current);
+              }}
               onNotify={showToast}
             />
           ) : (

@@ -19,7 +19,12 @@ export type ToolId =
   | 'fishing'
   | 'reading'
   | 'timer'
-  | 'menti';
+  | 'menti'
+  | 'kahoot'
+  | 'forms'
+  | 'cards'
+  | 'wayground'
+  | 'baamboozle';
 
 export type AppLanguage = 'en' | 'km';
 

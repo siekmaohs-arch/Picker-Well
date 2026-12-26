@@ -446,6 +446,22 @@ export const SidePanel: React.FC<SidePanelProps> = ({
             </div>
           )}
 
+          {activeTool === 'kahoot' && (
+            <div className="px-3.5 py-2.5 bg-[#F5F0FF] border-b border-[#D4C4E8] text-xs text-[#46178F]">
+              {language === 'km'
+                ? 'កំពុងប្រើហ្គេមសំណួរ Kahoot! អ្នកអាចលាក់បញ្ជីនេះដើម្បីមើលអេក្រង់ហ្គេមឱ្យបានពេញលេញ។'
+                : 'Kahoot! Quiz Studio active. Hide this panel for a full-screen game stage.'}
+            </div>
+          )}
+
+          {activeTool === 'forms' && (
+            <div className="px-3.5 py-2.5 bg-[#EBF2E8] border-b border-[#C8DEC0] text-xs text-[#1F6E0A]">
+              {language === 'km'
+                ? 'កំពុងប្រើទម្រង់ Google Form (Exit Ticket)។ អ្នកអាចលាក់បញ្ជីនេះដើម្បីកែសម្រួលទម្រង់ឱ្យកាន់តែទូលាយ។'
+                : 'Google Form (Exit Ticket) active. Hide this panel for a wider editing canvas.'}
+            </div>
+          )}
+
           {activeTool === 'letter' && (
             <div className="p-3 bg-[#F5F8F2] border-b border-[#DCE2D6] flex flex-wrap gap-1.5">
               <button

@@ -188,6 +188,46 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     descriptionKm: 'បង្កើតការស្ទង់មតិផ្ទាល់ មាន QR Code ពពកពាក្យ និងលទ្ធផល Real-time។',
     column: 3,
   },
+  {
+    id: 'kahoot',
+    name: 'Kahoot! Quiz Studio',
+    nameKm: 'ហ្គេមសំណួរ Kahoot',
+    description: 'Khmer quiz studio with Discover, Study flashcards, Make editor, Play & Live PIN.',
+    descriptionKm: 'បង្កើត ស្វែងរក រៀនប័ណ្ណពាក្យ និងលេងហ្គេមសំណួរផ្ទាល់ Offline & Live PIN។',
+    column: 3,
+  },
+  {
+    id: 'forms',
+    name: 'Google Form (Exit Ticket)',
+    nameKm: 'ទម្រង់ Google Form',
+    description: 'Create Exit Tickets & surveys with QR Code, direct link, CSV export & live responses.',
+    descriptionKm: 'បង្កើត Exit Ticket និងកម្រងសំណួរ មាន QR Code, Link ផ្ទាល់ខ្លួន និងទាញយក CSV។',
+    column: 3,
+  },
+  {
+    id: 'cards',
+    name: 'Card Flip Game (Offline)',
+    nameKm: 'ហ្គេមបើកសន្លឹកបៀរ',
+    description: 'Flip playing cards to reveal names or play Memory Match pairs offline.',
+    descriptionKm: 'ចុចបើកសន្លឹកបៀររើសឈ្មោះ ឬលេងផ្គូផ្គងបៀរ (Memory) ដោយមិនបាច់មានអ៊ីនធឺណិត។',
+    column: 3,
+  },
+  {
+    id: 'wayground',
+    name: 'Wayground Learning Platform',
+    nameKm: 'វេទិកា Wayground',
+    description: 'Complete curriculum quiz & lesson platform with live codes, QR, flashcards, MathType & mastery reports.',
+    descriptionKm: 'វេទិកាបង្រៀន និងសំណួរ Wayground ពេញលេញ មានកូដចូលរួម QR Flashcards MathType និងរបាយការណ៍។',
+    column: 3,
+  },
+  {
+    id: 'baamboozle',
+    name: 'Baamboozle Team Game',
+    nameKm: 'ហ្គេម Baamboozle',
+    description: 'One-screen team trivia board with colorful numbered tiles, power-ups, scoreboards & MathType.',
+    descriptionKm: 'ហ្គេមប្រកួតក្រុមលើអេក្រង់តែមួយ មានក្រឡាលេខចម្រុះពណ៌ Power-Ups តារាងពិន្ទុ និង MathType។',
+    column: 3,
+  },
 ];
 
 export const WHEEL_THEMES: WheelTheme[] = [
@@ -602,6 +642,31 @@ export function getDefaultWheelForTool(toolId: ToolId): { title: string; entries
     case 'menti':
       return {
         title: 'ស្ទង់មតិ Menti (Live Poll)',
+        entries: makeEntries(CLASS_11D_NAMES),
+      };
+    case 'kahoot':
+      return {
+        title: 'ហ្គេមសំណួរ Kahoot!',
+        entries: makeEntries(CLASS_11D_NAMES),
+      };
+    case 'forms':
+      return {
+        title: 'Exit Ticket',
+        entries: makeEntries(CLASS_11D_NAMES),
+      };
+    case 'cards':
+      return {
+        title: 'ហ្គេមបើកសន្លឹកបៀរ (Offline)',
+        entries: makeEntries(CLASS_11D_NAMES.slice(0, 7)),
+      };
+    case 'wayground':
+      return {
+        title: 'Wayground',
+        entries: makeEntries(CLASS_11D_NAMES),
+      };
+    case 'baamboozle':
+      return {
+        title: 'Baamboozle',
         entries: makeEntries(CLASS_11D_NAMES),
       };
   }
